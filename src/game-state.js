@@ -90,7 +90,7 @@ export function submitGuess(state, guess, note = '') {
   };
   const guesses = [
     ...state.guesses.map((guessRecord) => ({ ...guessRecord })),
-    result,
+    { ...result },
   ];
   const won = exact === state.settings.length;
   const nextPlayerIndex = won || state.settings.mode === 'solo'

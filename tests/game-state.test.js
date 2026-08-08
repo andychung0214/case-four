@@ -79,6 +79,22 @@ test('submitGuess advances the active player and cycles back after a non-winning
   assert.equal(state.guesses.length, 0);
 });
 
+test('submitGuess isolates the returned result from the stored guess record', () => {
+  const state = createGame({
+    length: 3,
+    allowDuplicates: false,
+    mode: 'solo',
+    players: ['我'],
+  }, createUniqueSecretRandom());
+  const submitted = submitGuess(state, '234', '原始');
+
+  submitted.result.note = '外部修改';
+  assert.equal(submitted.state.guesses[0].note, '原始');
+  submitted.result.guess = '999';
+  assert.equal(submitted.state.guesses[0].guess, '234');
+  assert.notEqual(submitted.result, submitted.state.guesses[0]);
+});
+
 test('submitGuess keeps the solo player active after a non-winning guess', () => {
   const state = createGame({
     length: 3,
