@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CASE FOUR｜數字偵探社</title>
+    <meta name="description" content="CASE FOUR 數字偵探社：把每次猜錯，都變成下一個線索。">
+    <meta property="og:title" content="CASE FOUR｜數字偵探社">
+    <meta property="og:description" content="一款以案件紀錄簿保存每次猜測的 A/B 數字推理遊戲。">
+    <meta property="og:type" content="website">
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <div class="site-shell">
+      <header class="site-header" aria-label="品牌標頭">
+        <div class="brand-mark">
+          <span class="brand-kicker">CASE FOUR</span>
+          <span class="brand-name">數字偵探社</span>
+        </div>
+        <span class="header-file-label">CASE FILE / 004</span>
+      </header>
+
+      <main id="app" tabindex="-1" aria-live="off">
+        <section id="setup-view" class="view-panel setup-view" aria-labelledby="page-title">
+          <div class="intro-copy">
+            <p class="eyebrow">推理案件紀錄簿 · 004</p>
+            <h1 id="page-title">把每次猜錯，都變成下一個線索。</h1>
+            <p class="lead-copy">每一筆猜測，都是一份證據。建立案件，開始整理你的 A／B 線索。</p>
+          </div>
+
+          <form id="setup-form" class="case-form" novalidate>
+            <fieldset class="form-section">
+              <legend>案件模式</legend>
+              <div class="choice-grid choice-grid--two">
+                <label class="choice-card">
+                  <input type="radio" name="mode" value="solo" checked>
+                  <span class="choice-card__body"><strong>單人調查</strong><small>專注整理自己的推理</small></span>
+                </label>
+                <label class="choice-card">
+                  <input type="radio" name="mode" value="versus">
+                  <span class="choice-card__body"><strong>輪流對戰</strong><small>同一台裝置交替留下證據</small></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend>案件規則</legend>
+              <div class="form-row form-row--rules">
+                <div>
+                  <span class="field-label">密碼長度</span>
+                  <div class="length-picker" role="group" aria-label="密碼長度">
+                    <label class="length-choice"><input type="radio" name="length" value="3"><span>3 位</span></label>
+                    <label class="length-choice"><input type="radio" name="length" value="4" checked><span>4 位</span></label>
+                    <label class="length-choice"><input type="radio" name="length" value="5"><span>5 位</span></label>
+                    <label class="length-choice"><input type="radio" name="length" value="6"><span>6 位</span></label>
+                  </div>
+                </div>
+                <label class="toggle-row">
+                  <input type="checkbox" name="allowDuplicates">
+                  <span class="toggle-row__track" aria-hidden="true"><span></span></span>
+                  <span><strong>允許重複數字</strong><small>同一個數字可以再次出現</small></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset id="players-fields" class="form-section" hidden>
+              <legend>玩家名單</legend>
+              <label class="compact-field" for="player-count">參與人數</label>
+              <select id="player-count" name="playerCount">
+                <option value="2">2 位玩家</option>
+                <option value="3">3 位玩家</option>
+                <option value="4">4 位玩家</option>
+              </select>
+              <div class="players-grid">
+                <label class="compact-field player-field" data-player-index="0" for="player-1">玩家 1 姓名
+                  <input id="player-1" name="player" type="text" maxlength="24" value="玩家 1" autocomplete="off">
+                </label>
+                <label class="compact-field player-field" data-player-index="1" for="player-2">玩家 2 姓名
+                  <input id="player-2" name="player" type="text" maxlength="24" value="玩家 2" autocomplete="off">
+                </label>
+                <label class="compact-field player-field" data-player-index="2" for="player-3" hidden>玩家 3 姓名
+                  <input id="player-3" name="player" type="text" maxlength="24" value="玩家 3" autocomplete="off">
+                </label>
+                <label class="compact-field player-field" data-player-index="3" for="player-4" hidden>玩家 4 姓名
+                  <input id="player-4" name="player" type="text" maxlength="24" value="玩家 4" autocomplete="off">
+                </label>
+              </div>
+            </fieldset>
+
+            <p id="setup-error" class="form-error" aria-live="polite"></p>
+            <button class="primary-button" type="submit">建立案件 <span aria-hidden="true">↗</span></button>
+          </form>
+        </section>
+
+        <section id="game-view" class="view-panel game-view" aria-labelledby="game-title" hidden>
+          <div class="game-toolbar">
+            <div><p class="eyebrow">案件進行中</p><h1 id="game-title">每一筆猜測，都是一份證據。</h1></div>
+            <button class="text-button" type="button" data-action="restart">回到設定</button>
+          </div>
+          <div class="game-layout">
+            <section class="workbench" aria-labelledby="guess-title">
+              <h2 id="guess-title">提交新線索</h2>
+              <label for="guess-input">輸入猜測</label>
+              <input id="guess-input" name="guess" type="text" inputmode="numeric" maxlength="4" autocomplete="off">
+              <label for="note-input">案件備註</label>
+              <textarea id="note-input" name="note" maxlength="80"></textarea>
+            </section>
+            <aside class="case-log" aria-labelledby="log-title">
+              <h2 id="log-title">案件紀錄簿</h2>
+              <p>送出後，所有線索會依回合順序留存。</p>
+            </aside>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">紙上推理，清楚留下每一格線索。</footer>
+    </div>
+    <noscript><p class="no-script">需要啟用 JavaScript 才能建立案件。</p></noscript>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
