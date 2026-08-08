@@ -138,7 +138,7 @@ function renderSetup(model) {
           </select>
           <div class="players-grid">${renderPlayerFields({ ...form, playerCount })}</div>
         </fieldset>
-        <p id="setup-error" class="form-error" aria-live="polite">${escapeHtml(model.error || '')}</p>
+        <p id="setup-error" class="form-error" tabindex="-1" aria-live="polite">${escapeHtml(model.error || '')}</p>
         <button class="primary-button" type="submit">建立案件 <span aria-hidden="true">↗</span></button>
       </form>
     </section>

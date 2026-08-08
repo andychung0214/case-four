@@ -49,6 +49,14 @@ test('finished screen exposes the focus target used by main.js', () => {
   assert.match(main, /#new-game-button/);
 });
 
+test('setup error exposes a programmatic focus target', () => {
+  const html = readProjectFile('index.html');
+  const ui = readProjectFile('src/ui.js');
+
+  assert.match(html, /id="setup-error"[^>]*tabindex="-1"/);
+  assert.match(ui, /id="setup-error"[^>]*tabindex="-1"/);
+});
+
 test('guess input handler synchronizes the accessible digit-slot label', () => {
   const main = readProjectFile('src/main.js');
   const inputHandler = main.match(
