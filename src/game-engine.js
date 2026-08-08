@@ -1,4 +1,5 @@
 const DEFAULT_LENGTH = 4;
+const MAX_SECRET_ATTEMPTS = 100;
 const SUPPORTED_LENGTHS = [3, 4, 5, 6];
 
 export function normalizeSettings(input = {}) {
@@ -21,14 +22,26 @@ export function createSecret(length, allowDuplicates, random = Math.random) {
 
   const settings = normalizeSettings({ length, allowDuplicates });
   const digits = [];
+  let attempts = 0;
 
   while (digits.length < settings.length) {
-    const digit = Math.floor(random() * 10);
-
-    if (!Number.isInteger(digit) || digit < 0 || digit > 9) {
-      throw new RangeError('亂數來源必須回傳 0 至 1 之間的數值');
+    if (attempts >= MAX_SECRET_ATTEMPTS) {
+      throw new RangeError('無法建立不重複密碼');
     }
 
+    attempts += 1;
+    const randomValue = random();
+
+    if (
+      typeof randomValue !== 'number'
+      || !Number.isFinite(randomValue)
+      || randomValue < 0
+      || randomValue >= 1
+    ) {
+      throw new RangeError('亂數來源必須回傳 0 至 1 之間的有限數值');
+    }
+
+    const digit = Math.floor(randomValue * 10);
     if (settings.allowDuplicates || !digits.includes(digit)) {
       digits.push(digit);
     }

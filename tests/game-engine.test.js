@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -78,4 +79,35 @@ test('createSecret creates a unique secret with an injected random source', () =
 test('createSecret preserves repeated digits when duplicates are enabled', () => {
   const values = [0.01, 0.01, 0.12];
   assert.equal(createSecret(3, true, () => values.shift()), '001');
+});
+
+test('createSecret fails instead of looping when a non-duplicate source cannot provide enough digits', () => {
+  const moduleUrl = new URL('../src/game-engine.js', import.meta.url).href;
+  const script = [
+    `import { createSecret } from ${JSON.stringify(moduleUrl)};`,
+    'createSecret(4, false, () => 0);',
+  ].join('\n');
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+    encoding: 'utf8',
+    timeout: 1000,
+  });
+
+  assert.equal(result.error, undefined, result.error?.message);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /無法建立不重複密碼/);
+});
+
+test('createSecret rejects invalid raw random values before converting them to digits', () => {
+  const invalidValues = ['0.1', null, false, Number.NaN, Infinity, 1, -0.1];
+
+  for (const value of invalidValues) {
+    assert.throws(
+      () => createSecret(3, true, () => value),
+      {
+        name: 'RangeError',
+        message: '亂數來源必須回傳 0 至 1 之間的有限數值',
+      },
+      `亂數來源 ${String(value)} 應被拒絕`,
+    );
+  }
 });
