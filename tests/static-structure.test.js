@@ -95,3 +95,93 @@ test('Task 3 production files are present', () => {
     assert.equal(existsSync(join(projectRoot, fileName)), true, `${fileName} 應存在`);
   }
 });
+
+test('Task 4 delivery documents and static-site files are present', () => {
+  for (const fileName of [
+    'README.md',
+    'docs/PLAN.md',
+    'docs/ART-DIRECTION.md',
+    'docs/TEST-PLAN.md',
+    'CONTRIBUTING.md',
+    'LICENSE',
+    'robots.txt',
+    'sitemap.xml',
+  ]) {
+    assert.equal(existsSync(join(projectRoot, fileName)), true, `${fileName} 應存在`);
+  }
+});
+
+test('README covers the game rules, local play, commands, deployment, and limitations', () => {
+  const readme = readProjectFile('README.md');
+
+  for (const section of ['遊戲介紹', '核心特色', 'A／B 規則', '操作方式', '安裝與執行', '專案結構', '測試方式', '靜態網站部署', '已知限制', '授權']) {
+    assert.match(readme, new RegExp(`^## .*${section}`, 'm'));
+  }
+  assert.match(readme, /A.*同數字同位置/);
+  assert.match(readme, /B.*同數字不同位置/);
+  assert.match(readme, /單人模式/);
+  assert.match(readme, /同一台裝置輪流對戰/);
+  assert.match(readme, /npm test/);
+  assert.match(readme, /python -m http\.server 4173/);
+  assert.match(readme, /example\.com\/case-four/);
+  assert.match(readme, /跨裝置.*後端/);
+});
+
+test('project plan states scope, milestones, risks, and cross-device multiplayer boundary', () => {
+  const plan = readProjectFile('docs/PLAN.md');
+
+  for (const section of ['需求', '範圍', '非範圍', '使用者', '里程碑', '工作分解', '風險與緩解', '驗收條件']) {
+    assert.match(plan, new RegExp(`^## .*${section}`, 'm'));
+  }
+  assert.match(plan, /跨裝置.*多人.*後端/);
+  assert.match(plan, /不在首版/);
+});
+
+test('art direction defines options, the selected archive-room style, and visual constraints', () => {
+  const artDirection = readProjectFile('docs/ART-DIRECTION.md');
+
+  assert.match(artDirection, /類紙本推理檔案室/);
+  assert.match(artDirection, /午夜數字電台/);
+  assert.match(artDirection, /和紙數字簿/);
+  assert.ok((artDirection.match(/#[0-9A-Fa-f]{6}\b/g) ?? []).length >= 4, '應至少列出 4 個 hex 色票');
+  for (const keyword of ['字體策略', '版面', '元件', 'A／B 印章', 'RWD', '動畫原則', '禁止事項']) {
+    assert.match(artDirection, new RegExp(keyword));
+  }
+  for (const forbiddenPattern of [/玻璃擬態/, /霓虹/, /巨大漸層/, /過度圓角/, /裝飾先於內容/]) {
+    assert.match(artDirection, forbiddenPattern);
+  }
+});
+
+test('test plan includes functional, manual, responsive, accessibility, and static-site checks', () => {
+  const testPlan = readProjectFile('docs/TEST-PLAN.md');
+
+  for (const section of ['功能測試', '手動測試', '桌機', '行動裝置', '無障礙', '靜態網站', '風險']) {
+    assert.match(testPlan, new RegExp(`^## .*${section}`, 'm'));
+  }
+  assert.match(testPlan, /npm test/);
+  assert.match(testPlan, /python -m http\.server 4173/);
+  assert.match(testPlan, /http:\/\/127\.0\.0\.1:4173/);
+  assert.match(testPlan, /瀏覽器/);
+});
+
+test('contributing guide and license document project rules', () => {
+  const contributing = readProjectFile('CONTRIBUTING.md');
+  const license = readProjectFile('LICENSE');
+
+  assert.match(contributing, /feature\//);
+  assert.match(contributing, /Conventional Commits/);
+  assert.match(contributing, /zh-TW/);
+  assert.match(contributing, /TDD|測試驅動/);
+  assert.match(contributing, /秘密|憑證/);
+  assert.match(license, /MIT License/);
+  assert.match(license, /Case Four contributors/);
+});
+
+test('robots and sitemap provide replaceable deployment examples', () => {
+  const robots = readProjectFile('robots.txt');
+  const sitemap = readProjectFile('sitemap.xml');
+
+  assert.match(robots, /Sitemap:\s*https:\/\/example\.com\/case-four\/sitemap\.xml/);
+  assert.match(sitemap, /<urlset[^>]+>/);
+  assert.match(sitemap, /<loc>https:\/\/example\.com\/case-four\/<\/loc>/);
+});

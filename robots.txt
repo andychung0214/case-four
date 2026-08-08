@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# 上線時請將 example.com 替換為實際公開網域。
+Sitemap: https://example.com/case-four/sitemap.xml
