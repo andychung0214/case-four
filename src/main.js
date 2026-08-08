@@ -190,7 +190,7 @@ function startApplication() {
   function submitEvidence(form) {
     const guess = String(new FormData(form).get('guess') || '');
     const note = String(new FormData(form).get('note') || '');
-    model.input = guess.replace(/[^0-9]/g, '').slice(0, model.state.settings.length);
+    model.input = guess.slice(0, model.state.settings.length);
     model.note = note.slice(0, 80);
 
     try {
@@ -241,11 +241,8 @@ function startApplication() {
   root.addEventListener('input', (event) => {
     if (event.target.id === 'guess-input') {
       const limit = Number(model.state.settings.length) || 4;
-      model.input = event.target.value.replace(/[^0-9]/g, '').slice(0, limit);
-      event.target.value = model.input;
-      root.querySelectorAll('[data-digit-slot]').forEach((slot, index) => {
-        slot.textContent = model.input[index] || '·';
-      });
+      model.input = event.target.value.slice(0, limit);
+      syncInputDisplay();
     }
     if (event.target.id === 'note-input') {
       model.note = event.target.value.slice(0, 80);
@@ -276,12 +273,14 @@ function startApplication() {
 
     if (target.dataset.digit) {
       appendDigit(target.dataset.digit);
+      focusElement(root, '#guess-input');
       playTone('tap');
       return;
     }
 
     if (target.dataset.action === 'backspace') {
       removeDigit();
+      focusElement(root, '#guess-input');
       playTone('tap');
       return;
     }
@@ -289,6 +288,7 @@ function startApplication() {
     if (target.dataset.action === 'clear-input') {
       model.input = '';
       syncInputDisplay();
+      focusElement(root, '#guess-input');
       playTone('tap');
       return;
     }

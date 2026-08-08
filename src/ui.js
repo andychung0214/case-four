@@ -205,7 +205,7 @@ function renderFinishCard(state, bestScore) {
         <div class="finish-fact"><span class="secret-label">紀錄份數</span><span class="secret-value">${guesses.length}</span></div>
       </div>
       ${best}
-      <button class="primary-button" type="button" data-action="new-game">再開一局</button>
+      <button id="new-game-button" class="primary-button" type="button" data-action="new-game">再開一局</button>
     </section>
   `;
 }
