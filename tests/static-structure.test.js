@@ -164,6 +164,23 @@ test('README covers the game rules, local play, commands, deployment, and limita
   assert.match(readme, /跨裝置.*後端/);
 });
 
+test('Task 3 documents the setter flow and 2 through 6 digit options', () => {
+  const readme = readProjectFile('README.md');
+  const plan = readProjectFile('docs/PLAN.md');
+  const testPlan = readProjectFile('docs/TEST-PLAN.md');
+  const artDirection = readProjectFile('docs/ART-DIRECTION.md');
+  const documentation = `${readme}\n${plan}\n${testPlan}\n${artDirection}`;
+
+  assert.match(readme, /2、3、4、5、6/);
+  assert.match(readme, /第一位/);
+  assert.match(readme, /出題/);
+  assert.match(readme, /交接/);
+  assert.match(plan, /setter/);
+  assert.match(artDirection, /handoff/);
+  assert.match(documentation, /第一位.*不.*猜/s);
+  assert.match(documentation, /密碼.*記憶體/);
+});
+
 test('project plan states scope, milestones, risks, and cross-device multiplayer boundary', () => {
   const plan = readProjectFile('docs/PLAN.md');
 
