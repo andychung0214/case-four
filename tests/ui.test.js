@@ -4,6 +4,7 @@ import {
   formatScore,
   formatTurnLabel,
   getStatusMessage,
+  renderApp,
 } from '../src/ui.js';
 import { copyForm } from '../src/main.js';
 
@@ -34,6 +35,8 @@ test('formatTurnLabel distinguishes solo and versus turns', () => {
 
 test('getStatusMessage provides readable setup, playing, finished, and error copy', () => {
   assert.match(getStatusMessage({ state: { phase: 'setup' } }), /建立案件/);
+  assert.match(getStatusMessage({ state: { phase: 'setter', settings: { players: ['甲', '乙'] } } }), /甲|設定密碼/);
+  assert.match(getStatusMessage({ state: { phase: 'handoff', settings: { players: ['甲', '乙'] }, currentPlayerIndex: 1 } }), /乙|交給/);
   assert.match(getStatusMessage({ state: { phase: 'playing' } }), /猜測|線索/);
   assert.match(getStatusMessage({ state: { phase: 'finished', winner: '甲' } }), /完成|甲/);
   assert.equal(
@@ -47,4 +50,71 @@ test('copyForm keeps safe player defaults distinct when switching from solo to v
 
   assert.deepEqual(form.players.slice(0, 2), ['玩家 1', '玩家 2']);
   assert.equal(copyForm({ mode: 'versus', players: ['甲', '乙'] }).playerCount, 2);
+});
+
+test('renderApp setup view exposes length options from 2 to 6 digits', () => {
+  const root = { innerHTML: '' };
+
+  renderApp(root, { view: 'setup', state: { phase: 'setup' } });
+
+  for (const length of [2, 3, 4, 5, 6]) {
+    assert.match(root.innerHTML, new RegExp(`name="length" value="${length}"`));
+  }
+});
+
+test('renderApp shows a setter form with password masking and accessible validation hooks', () => {
+  const root = { innerHTML: '' };
+
+  renderApp(root, {
+    view: 'game',
+    state: {
+      phase: 'setter',
+      settings: {
+        mode: 'versus',
+        length: 2,
+        players: ['甲', '乙'],
+      },
+      currentPlayerIndex: 0,
+      guesses: [],
+      winner: null,
+      secret: null,
+    },
+    secretInput: '0a',
+    error: '請輸入 2 位數字。',
+  });
+
+  assert.match(root.innerHTML, /id="setter-form"/);
+  assert.match(root.innerHTML, /id="secret-input"[^>]*type="password"/);
+  assert.match(root.innerHTML, /id="secret-input"[^>]*inputmode="numeric"/);
+  assert.match(root.innerHTML, /id="secret-input"[^>]*maxlength="2"/);
+  assert.match(root.innerHTML, /id="secret-input"[^>]*aria-describedby="secret-help secret-error"/);
+  assert.match(root.innerHTML, /id="secret-error"[^>]*aria-live="polite"/);
+  assert.match(root.innerHTML, /確認密碼/);
+  assert.doesNotMatch(root.innerHTML, /id="guess-form"/);
+});
+
+test('renderApp shows a handoff panel without exposing the secret value', () => {
+  const root = { innerHTML: '' };
+
+  renderApp(root, {
+    view: 'game',
+    state: {
+      phase: 'handoff',
+      settings: {
+        mode: 'versus',
+        length: 4,
+        players: ['甲', '乙'],
+      },
+      currentPlayerIndex: 1,
+      guesses: [],
+      winner: null,
+      secret: '2468',
+    },
+  });
+
+  assert.match(root.innerHTML, /id="handoff-panel"/);
+  assert.match(root.innerHTML, /乙/);
+  assert.match(root.innerHTML, /id="begin-guessing-button"[^>]*data-action="begin-guessing"/);
+  assert.doesNotMatch(root.innerHTML, /2468/);
+  assert.doesNotMatch(root.innerHTML, /id="guess-form"/);
 });

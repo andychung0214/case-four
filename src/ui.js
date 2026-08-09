@@ -5,6 +5,7 @@ const DEFAULT_FORM = {
   players: ['玩家 1', '玩家 2', '玩家 3', '玩家 4'],
   playerCount: 2,
 };
+const LENGTH_OPTIONS = [2, 3, 4, 5, 6];
 
 function numberOrZero(value) {
   const number = Number(value);
@@ -52,9 +53,20 @@ export function formatTurnLabel(state = {}) {
 export function getStatusMessage(model = {}) {
   const state = getState(model);
   const phase = state.phase || 'setup';
+  const settings = state.settings || {};
+  const players = getPlayers(settings);
+  const currentPlayer = players[state.currentPlayerIndex] || players[0] || '玩家 1';
 
   if (phase === 'error') {
     return model.error || state.error || '案件操作發生錯誤，請再試一次。';
+  }
+
+  if (phase === 'setter') {
+    return `${currentPlayer} 請先設定密碼，再交給下一位玩家開始猜測。`;
+  }
+
+  if (phase === 'handoff') {
+    return `請將裝置交給 ${currentPlayer}，確認後再開始第 1 回合猜測。`;
   }
 
   if (phase === 'playing') {
@@ -120,7 +132,7 @@ function renderSetup(model) {
             <div>
               <span class="field-label">密碼長度</span>
               <div class="length-picker" role="group" aria-label="密碼長度">
-                ${[3, 4, 5, 6].map((length) => `<label class="length-choice"><input type="radio" name="length" value="${length}"${Number(form.length) === length ? ' checked' : ''}><span>${length} 位</span></label>`).join('')}
+                ${LENGTH_OPTIONS.map((length) => `<label class="length-choice"><input type="radio" name="length" value="${length}"${Number(form.length) === length ? ' checked' : ''}><span>${length} 位</span></label>`).join('')}
               </div>
             </div>
             <label class="toggle-row">
@@ -210,6 +222,44 @@ function renderFinishCard(state, bestScore) {
   `;
 }
 
+function renderSetterPanel(model, state, currentPlayer, length) {
+  return `
+    <p class="eyebrow">SECRET SETTER</p>
+    <h2 id="guess-title">${escapeHtml(currentPlayer)} 設定密碼</h2>
+    <p class="turn-label">請輸入 ${length} 位數字，交接前不會顯示密碼內容。</p>
+    <form id="setter-form" class="setter-form phase-panel" novalidate>
+      <label for="secret-input">秘密數字</label>
+      <input
+        id="secret-input"
+        class="guess-input secret-input"
+        name="secret"
+        type="password"
+        inputmode="numeric"
+        pattern="[0-9]*"
+        maxlength="${length}"
+        autocomplete="off"
+        value="${escapeHtml(model.secretInput || '')}"
+        aria-describedby="secret-help secret-error"
+        aria-invalid="${model.error ? 'true' : 'false'}"
+      >
+      <p id="secret-help" class="entry-help">${length} 位數字，可保留前導 0。會保留原始輸入內容交給核心規則驗證。</p>
+      <p id="secret-error" class="form-error" aria-live="polite">${escapeHtml(model.error || '')}</p>
+      <button class="submit-button" type="submit">確認密碼 <span aria-hidden="true">↗</span></button>
+    </form>
+  `;
+}
+
+function renderHandoffPanel(state, currentPlayer) {
+  return `
+    <p class="eyebrow">DEVICE HANDOFF</p>
+    <h2 id="guess-title">交給 ${escapeHtml(currentPlayer)}</h2>
+    <div id="handoff-panel" class="phase-panel handoff-panel">
+      <p class="handoff-copy">密碼已經設定完成。請確認上一位玩家離開畫面後，再由 ${escapeHtml(currentPlayer)} 開始猜測。</p>
+      <button id="begin-guessing-button" class="primary-button" type="button" data-action="begin-guessing">開始猜測 <span aria-hidden="true">↗</span></button>
+    </div>
+  `;
+}
+
 function renderGame(model) {
   const state = getState(model);
   const settings = state.settings || {};
@@ -217,24 +267,21 @@ function renderGame(model) {
   const players = getPlayers(settings);
   const currentPlayer = players[state.currentPlayerIndex] || players[0];
   const guesses = Array.isArray(state.guesses) ? state.guesses : [];
+  const isSetter = state.phase === 'setter';
+  const isHandoff = state.phase === 'handoff';
+  const isPlaying = state.phase === 'playing';
   const isFinished = state.phase === 'finished';
   const errorMessage = model.error || '';
   const logContent = guesses.length
     ? guesses.map((record) => renderRecord(record, settings.mode)).join('')
     : '<p class="empty-log">還沒有留下線索，先提交第一個猜測。</p>';
-
-  return `
-    <section id="game-view" class="view-panel game-view" aria-labelledby="game-title">
-      <div class="game-toolbar">
-        <div><p class="eyebrow">案件進行中 · ${settings.mode === 'versus' ? '輪流對戰' : '單人調查'}</p><h1 id="game-title">每一筆猜測，都是一份證據。</h1></div>
-        <button class="text-button" type="button" data-action="restart">回到設定</button>
-      </div>
-      <div class="game-layout">
-        <section class="workbench" aria-labelledby="guess-title">
-          <p class="eyebrow">CURRENT INVESTIGATOR</p>
-          <h2 id="guess-title">${escapeHtml(currentPlayer)}</h2>
-          <p class="turn-label">${escapeHtml(formatTurnLabel(state))}</p>
-          ${isFinished ? '' : `
+  const activePanel = isSetter
+    ? renderSetterPanel(model, state, currentPlayer, length)
+    : isHandoff
+      ? renderHandoffPanel(state, currentPlayer)
+      : isFinished
+        ? ''
+        : `
             <div class="digit-slots" style="--slot-count: ${length}" aria-label="目前已輸入 ${model.input?.length || 0} 位，共 ${length} 位">
               ${renderDigitSlots(model.input, length)}
             </div>
@@ -248,7 +295,20 @@ function renderGame(model) {
               <p id="guess-error" class="form-error" aria-live="polite">${escapeHtml(errorMessage)}</p>
               <button class="submit-button" type="submit">提交這份證據 <span aria-hidden="true">↗</span></button>
             </form>
-          `}
+          `;
+
+  return `
+    <section id="game-view" class="view-panel game-view" aria-labelledby="game-title">
+      <div class="game-toolbar">
+        <div><p class="eyebrow">案件進行中 · ${settings.mode === 'versus' ? '輪流對戰' : '單人調查'}</p><h1 id="game-title">每一筆猜測，都是一份證據。</h1></div>
+        <button class="text-button" type="button" data-action="restart">回到設定</button>
+      </div>
+      <div class="game-layout">
+        <section class="workbench" aria-labelledby="guess-title">
+          ${isPlaying || isFinished ? '<p class="eyebrow">CURRENT INVESTIGATOR</p>' : ''}
+          ${(isPlaying || isFinished) ? `<h2 id="guess-title">${escapeHtml(currentPlayer)}</h2>` : ''}
+          ${(isPlaying || isFinished) ? `<p class="turn-label">${escapeHtml(formatTurnLabel(state))}</p>` : ''}
+          ${activePanel}
           <p id="game-status" class="status-line" aria-live="polite">${escapeHtml(getStatusMessage(model))}</p>
         </section>
         <aside class="case-log" aria-labelledby="log-title">

@@ -1,4 +1,9 @@
-import { createGame, submitGuess } from './game-state.js';
+import {
+  createGame,
+  setSecret,
+  beginGuessing,
+  submitGuess,
+} from './game-state.js';
 import {
   loadBestScore,
   loadPreferences,
@@ -88,6 +93,7 @@ function createSetupModel(preferences, bestScore) {
     form: copyForm(preferences),
     bestScore,
     input: '',
+    secretInput: '',
     note: '',
     error: '',
   };
@@ -174,16 +180,53 @@ function startApplication() {
         form: copyForm(settings),
         bestScore: loadBestScore(storage),
         input: '',
+        secretInput: '',
         note: '',
         error: '',
       };
       playTone('success');
-      render('#guess-input');
+      render(model.state.phase === 'setter' ? '#secret-input' : '#guess-input');
     } catch (error) {
       model.form = copyForm(settings);
       model.error = messageFromError(error);
       model.state = { phase: 'error' };
       render('#setup-error');
+    }
+  }
+
+  function submitSecret(form) {
+    const secret = String(new FormData(form).get('secret') || '');
+    model.secretInput = secret;
+
+    try {
+      model = {
+        ...model,
+        state: setSecret(model.state, secret),
+        secretInput: '',
+        error: '',
+      };
+      playTone('submit');
+      render('#begin-guessing-button');
+    } catch (error) {
+      model.error = messageFromError(error);
+      playTone('error');
+      render('#secret-input');
+    }
+  }
+
+  function startGuessingPhase() {
+    try {
+      model = {
+        ...model,
+        state: beginGuessing(model.state),
+        error: '',
+      };
+      playTone('submit');
+      render('#guess-input');
+    } catch (error) {
+      model.error = messageFromError(error);
+      playTone('error');
+      render('#begin-guessing-button');
     }
   }
 
@@ -227,6 +270,8 @@ function startApplication() {
     event.preventDefault();
     if (event.target.id === 'setup-form') {
       submitSetup(event.target);
+    } else if (event.target.id === 'setter-form') {
+      submitSecret(event.target);
     } else if (event.target.id === 'guess-form') {
       submitEvidence(event.target);
     }
@@ -239,6 +284,9 @@ function startApplication() {
   });
 
   root.addEventListener('input', (event) => {
+    if (event.target.id === 'secret-input') {
+      model.secretInput = event.target.value;
+    }
     if (event.target.id === 'guess-input') {
       const limit = Number(model.state.settings.length) || 4;
       model.input = event.target.value.slice(0, limit);
@@ -290,6 +338,11 @@ function startApplication() {
       syncInputDisplay();
       focusElement(root, '#guess-input');
       playTone('tap');
+      return;
+    }
+
+    if (target.dataset.action === 'begin-guessing') {
+      startGuessingPhase();
       return;
     }
 

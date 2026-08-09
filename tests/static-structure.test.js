@@ -57,6 +57,29 @@ test('setup error exposes a programmatic focus target', () => {
   assert.match(ui, /id="setup-error"[^>]*tabindex="-1"/);
 });
 
+test('setup templates expose 2 through 6 digit length options', () => {
+  const html = readProjectFile('index.html');
+  const ui = readProjectFile('src/ui.js');
+
+  for (const length of [2, 3, 4, 5, 6]) {
+    assert.match(html, new RegExp(`name="length" value="${length}"`));
+    assert.match(ui, new RegExp(`\\b${length}\\b`));
+  }
+});
+
+test('main.js wires setter confirmation and handoff start through the core interfaces', () => {
+  const main = readProjectFile('src/main.js');
+
+  assert.match(main, /createGame,\s*setSecret,\s*beginGuessing,\s*submitGuess/);
+  assert.match(main, /const secret = String\(new FormData\(form\)\.get\('secret'\) \|\| ''\);/);
+  assert.match(main, /state:\s*setSecret\(model\.state,\s*secret\)/);
+  assert.match(main, /render\('#begin-guessing-button'\)/);
+  assert.match(main, /render\('#secret-input'\)/);
+  assert.match(main, /target\.dataset\.action === 'begin-guessing'/);
+  assert.match(main, /state:\s*beginGuessing\(model\.state\)/);
+  assert.match(main, /render\('#guess-input'\)/);
+});
+
 test('guess input handler synchronizes the accessible digit-slot label', () => {
   const main = readProjectFile('src/main.js');
   const inputHandler = main.match(
