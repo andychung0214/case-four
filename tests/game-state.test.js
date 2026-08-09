@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, submitGuess } from '../src/game-state.js';
+import {
+  beginGuessing,
+  createGame,
+  setSecret,
+  submitGuess,
+} from '../src/game-state.js';
 
 const secretRandom = () => 0.01;
 
@@ -40,6 +45,9 @@ test('createGame accepts two to four trimmed versus players', () => {
 
   assert.deepEqual(state.settings.players, ['甲', '玩家 2', '乙', '丙']);
   assert.equal(state.settings.mode, 'versus');
+  assert.equal(state.phase, 'setter');
+  assert.equal(state.secret, null);
+  assert.equal(state.currentPlayerIndex, 0);
 });
 
 test('createGame rejects a versus game without two to four players', () => {
@@ -54,29 +62,90 @@ test('createGame rejects a versus game without two to four players', () => {
   );
 });
 
-test('submitGuess advances the active player and cycles back after a non-winning round', () => {
+test('setSecret and beginGuessing move a versus game from setter to handoff to playing', () => {
   const state = createGame({
-    length: 3,
+    length: 2,
+    allowDuplicates: false,
+    mode: 'versus',
+    players: ['甲', '乙', '丙'],
+  }, createUniqueSecretRandom());
+
+  const handoff = setSecret(state, '01');
+  const playing = beginGuessing(handoff);
+
+  assert.equal(state.phase, 'setter');
+  assert.equal(state.secret, null);
+  assert.equal(handoff.phase, 'handoff');
+  assert.equal(handoff.secret, '01');
+  assert.equal(handoff.currentPlayerIndex, 1);
+  assert.equal(playing.phase, 'playing');
+  assert.equal(playing.secret, '01');
+  assert.equal(playing.currentPlayerIndex, 1);
+});
+
+test('setSecret rejects invalid setter input without changing the original state', () => {
+  const state = createGame({
+    length: 2,
     allowDuplicates: false,
     mode: 'versus',
     players: ['甲', '乙'],
   }, createUniqueSecretRandom());
 
-  const first = submitGuess(state, '345', ' 排除 3 ');
-  const second = submitGuess(first.state, '456');
+  assert.throws(() => setSecret(state, '00'), /不允許重複數字/);
+  assert.equal(state.phase, 'setter');
+  assert.equal(state.secret, null);
+  assert.equal(state.currentPlayerIndex, 0);
+  assert.deepEqual(state.guesses, []);
+});
+
+test('setter and handoff phase guards reject the wrong actions', () => {
+  const versus = createGame({
+    length: 2,
+    allowDuplicates: false,
+    mode: 'versus',
+    players: ['甲', '乙'],
+  }, createUniqueSecretRandom());
+  const handoff = setSecret(versus, '01');
+  const playing = beginGuessing(handoff);
+  const solo = createGame({
+    length: 2,
+    allowDuplicates: false,
+    mode: 'solo',
+    players: ['我'],
+  }, createUniqueSecretRandom());
+
+  assert.throws(() => submitGuess(versus, '12'), /目前局面不接受猜測/);
+  assert.throws(() => submitGuess(handoff, '12'), /目前局面不接受猜測/);
+  assert.throws(() => beginGuessing(versus), /目前局面不能開始猜測/);
+  assert.throws(() => beginGuessing(playing), /目前局面不能開始猜測/);
+  assert.throws(() => setSecret(solo, '01'), /目前局面不能設定密碼/);
+  assert.throws(() => setSecret(handoff, '01'), /目前局面不能設定密碼/);
+});
+
+test('submitGuess rotates only among guessing players in versus mode', () => {
+  const setter = createGame({
+    length: 2,
+    allowDuplicates: false,
+    mode: 'versus',
+    players: ['甲', '乙', '丙'],
+  }, createUniqueSecretRandom());
+  const playing = beginGuessing(setSecret(setter, '01'));
+
+  const first = submitGuess(playing, '23', ' 排除 2 ');
+  const second = submitGuess(first.state, '34');
 
   assert.equal(first.result.exact, 0);
   assert.equal(first.result.misplaced, 0);
   assert.equal(first.result.turn, 1);
-  assert.equal(first.result.playerIndex, 0);
-  assert.equal(first.result.playerName, '甲');
-  assert.equal(first.result.note, '排除 3');
-  assert.equal(first.state.currentPlayerIndex, 1);
+  assert.equal(first.result.playerIndex, 1);
+  assert.equal(first.result.playerName, '乙');
+  assert.equal(first.result.note, '排除 2');
+  assert.equal(first.state.currentPlayerIndex, 2);
   assert.equal(second.result.turn, 2);
-  assert.equal(second.result.playerIndex, 1);
-  assert.equal(second.result.playerName, '乙');
-  assert.equal(second.state.currentPlayerIndex, 0);
-  assert.equal(state.guesses.length, 0);
+  assert.equal(second.result.playerIndex, 2);
+  assert.equal(second.result.playerName, '丙');
+  assert.equal(second.state.currentPlayerIndex, 1);
+  assert.equal(setter.guesses.length, 0);
 });
 
 test('submitGuess isolates the returned result from the stored guess record', () => {

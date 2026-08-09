@@ -41,6 +41,10 @@ function cloneSettings(settings) {
   };
 }
 
+function cloneGuesses(guesses) {
+  return guesses.map((guessRecord) => ({ ...guessRecord }));
+}
+
 function normalizeNote(note) {
   return typeof note === 'string'
     ? Array.from(note.trim()).slice(0, MAX_NOTE_LENGTH).join('')
@@ -49,18 +53,54 @@ function normalizeNote(note) {
 
 export function createGame(settings, random = Math.random) {
   const normalizedSettings = normalizeGameSettings(settings);
+  const isVersus = normalizedSettings.mode === 'versus';
 
   return {
     settings: normalizedSettings,
-    secret: createSecret(
-      normalizedSettings.length,
-      normalizedSettings.allowDuplicates,
-      random,
-    ),
-    phase: 'playing',
+    secret: isVersus
+      ? null
+      : createSecret(
+        normalizedSettings.length,
+        normalizedSettings.allowDuplicates,
+        random,
+      ),
+    phase: isVersus ? 'setter' : 'playing',
     currentPlayerIndex: 0,
     guesses: [],
     winner: null,
+  };
+}
+
+export function setSecret(state, secret) {
+  if (!state || state.phase !== 'setter' || state.settings?.mode !== 'versus') {
+    throw new Error('目前局面不能設定密碼');
+  }
+
+  const validation = validateGuess(secret, state.settings);
+  if (!validation.valid) {
+    throw new Error(validation.error);
+  }
+
+  return {
+    ...state,
+    settings: cloneSettings(state.settings),
+    secret,
+    phase: 'handoff',
+    currentPlayerIndex: 1,
+    guesses: cloneGuesses(state.guesses),
+  };
+}
+
+export function beginGuessing(state) {
+  if (!state || state.phase !== 'handoff') {
+    throw new Error('目前局面不能開始猜測');
+  }
+
+  return {
+    ...state,
+    settings: cloneSettings(state.settings),
+    guesses: cloneGuesses(state.guesses),
+    phase: 'playing',
   };
 }
 
@@ -88,14 +128,11 @@ export function submitGuess(state, guess, note = '') {
     misplaced,
     note: normalizeNote(note),
   };
-  const guesses = [
-    ...state.guesses.map((guessRecord) => ({ ...guessRecord })),
-    { ...result },
-  ];
+  const guesses = [...cloneGuesses(state.guesses), { ...result }];
   const won = exact === state.settings.length;
   const nextPlayerIndex = won || state.settings.mode === 'solo'
     ? playerIndex
-    : (playerIndex + 1) % state.settings.players.length;
+    : (playerIndex >= state.settings.players.length - 1 ? 1 : playerIndex + 1);
 
   return {
     state: {

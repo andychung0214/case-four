@@ -15,6 +15,13 @@ test('normalizeSettings preserves supported length and boolean duplicate setting
   });
 });
 
+test('normalizeSettings preserves the supported two-digit length', () => {
+  assert.deepEqual(normalizeSettings({ length: 2, allowDuplicates: false }), {
+    length: 2,
+    allowDuplicates: false,
+  });
+});
+
 test('normalizeSettings falls back to a four-digit game for unsupported settings', () => {
   assert.deepEqual(normalizeSettings({ length: 7, allowDuplicates: false }), {
     length: 4,
@@ -28,6 +35,10 @@ test('normalizeSettings falls back to a four-digit game for unsupported settings
 
 test('scoreGuess counts exact and misplaced digits', () => {
   assert.deepEqual(scoreGuess('4271', '1724'), { exact: 0, misplaced: 4 });
+});
+
+test('scoreGuess counts misplaced digits for two-digit reversed guesses', () => {
+  assert.deepEqual(scoreGuess('01', '10'), { exact: 0, misplaced: 2 });
 });
 
 test('scoreGuess reports all digits in the same positions as exact', () => {
@@ -45,6 +56,12 @@ test('scoreGuess counts repeated digits only by their available matches', () => 
 
 test('validateGuess accepts a numeric string with the configured length', () => {
   assert.deepEqual(validateGuess('0123', { length: 4, allowDuplicates: false }), {
+    valid: true,
+  });
+});
+
+test('validateGuess accepts a two-digit numeric string with the configured length', () => {
+  assert.deepEqual(validateGuess('01', { length: 2, allowDuplicates: false }), {
     valid: true,
   });
 });
@@ -74,6 +91,14 @@ test('createSecret creates a unique secret with an injected random source', () =
 
   assert.equal(secret, '0123');
   assert.equal(new Set(secret).size, 4);
+});
+
+test('createSecret creates a unique two-digit secret with an injected random source', () => {
+  const values = [0.01, 0.12];
+  const secret = createSecret(2, false, () => values.shift());
+
+  assert.equal(secret, '01');
+  assert.equal(new Set(secret).size, 2);
 });
 
 test('createSecret preserves repeated digits when duplicates are enabled', () => {

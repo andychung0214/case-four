@@ -1,6 +1,6 @@
 const DEFAULT_LENGTH = 4;
 const MAX_SECRET_ATTEMPTS = 100;
-const SUPPORTED_LENGTHS = [3, 4, 5, 6];
+const SUPPORTED_LENGTHS = [2, 3, 4, 5, 6];
 
 export function normalizeSettings(input = {}) {
   const source = input && typeof input === 'object' ? input : {};
