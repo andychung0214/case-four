@@ -223,6 +223,10 @@ function renderFinishCard(state, bestScore) {
 }
 
 function renderSetterPanel(model, state, currentPlayer, length) {
+  const duplicateRule = state.settings?.allowDuplicates
+    ? '允許重複數字。'
+    : '不可使用重複數字。';
+
   return `
     <p class="eyebrow">SECRET SETTER</p>
     <h2 id="guess-title">${escapeHtml(currentPlayer)} 設定密碼</h2>
@@ -242,7 +246,7 @@ function renderSetterPanel(model, state, currentPlayer, length) {
         aria-describedby="secret-help secret-error"
         aria-invalid="${model.error ? 'true' : 'false'}"
       >
-      <p id="secret-help" class="entry-help">${length} 位數字，可保留前導 0。會保留原始輸入內容交給核心規則驗證。</p>
+      <p id="secret-help" class="entry-help">${length} 位數字，可保留前導 0。${duplicateRule}會保留原始輸入內容交給核心規則驗證。</p>
       <p id="secret-error" class="form-error" aria-live="polite">${escapeHtml(model.error || '')}</p>
       <button class="submit-button" type="submit">確認密碼 <span aria-hidden="true">↗</span></button>
     </form>

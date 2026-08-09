@@ -6,7 +6,7 @@ const DEFAULT_PREFERENCES = {
   mode: 'solo',
   players: ['玩家 1'],
 };
-const SUPPORTED_LENGTHS = [3, 4, 5, 6];
+const SUPPORTED_LENGTHS = [2, 3, 4, 5, 6];
 
 function defaultPreferences() {
   return {

@@ -78,6 +78,20 @@ test('savePreferences writes a fixed key and preserves supported preferences', (
   assert.deepEqual([...storage.values.keys()], ['case-four.preferences']);
 });
 
+test('savePreferences preserves a 2-digit preference across save and load', () => {
+  const storage = new FakeStorage();
+  const preferences = {
+    length: 2,
+    allowDuplicates: false,
+    mode: 'versus',
+    players: ['甲', '乙'],
+  };
+
+  savePreferences(storage, preferences);
+
+  assert.deepEqual(loadPreferences(storage), preferences);
+});
+
 test('savePreferences ignores setItem errors', () => {
   const storage = {
     getItem() {

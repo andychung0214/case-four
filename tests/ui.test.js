@@ -93,6 +93,39 @@ test('renderApp shows a setter form with password masking and accessible validat
   assert.doesNotMatch(root.innerHTML, /id="guess-form"/);
 });
 
+test('renderApp setter describes whether duplicate digits are allowed', () => {
+  const renderSetter = (allowDuplicates) => {
+    const root = { innerHTML: '' };
+
+    renderApp(root, {
+      view: 'game',
+      state: {
+        phase: 'setter',
+        settings: {
+          mode: 'versus',
+          length: 4,
+          allowDuplicates,
+          players: ['甲', '乙'],
+        },
+        currentPlayerIndex: 0,
+        guesses: [],
+        winner: null,
+        secret: null,
+      },
+    });
+
+    return root.innerHTML;
+  };
+
+  const duplicatesAllowed = renderSetter(true);
+  const duplicatesDisallowed = renderSetter(false);
+
+  assert.match(duplicatesAllowed, /id="secret-help"[^>]*>[^<]*允許重複數字。/);
+  assert.doesNotMatch(duplicatesAllowed, /不可使用重複數字。/);
+  assert.match(duplicatesDisallowed, /id="secret-help"[^>]*>[^<]*不可使用重複數字。/);
+  assert.doesNotMatch(duplicatesDisallowed, /允許重複數字。/);
+});
+
 test('renderApp shows a handoff panel without exposing the secret value', () => {
   const root = { innerHTML: '' };
 
