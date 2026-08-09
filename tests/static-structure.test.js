@@ -33,6 +33,12 @@ test('styles.css includes responsive, focus, touch, and reduced-motion rules', (
   assert.match(css, /min-height\s*:\s*44px/);
 });
 
+test('styles.css keeps the setter password input inside the shared full-width field rule', () => {
+  const css = readProjectFile('styles.css');
+
+  assert.match(css, /select,\s*input\[type="text"\],\s*input\[type="password"\],\s*textarea\s*\{\s*width:\s*100%/);
+});
+
 test('main.js imports the state, storage, UI, and audio modules', () => {
   const main = readProjectFile('src/main.js');
 

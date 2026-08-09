@@ -86,3 +86,61 @@ npm test
 ## 注意事項 / Concerns
 
 - 目前以 Node 測試驗證結構與轉場，尚未額外做瀏覽器手動檢視；若後續要交付 UI 品質，建議補一次實機焦點流程與行動裝置排版檢查。
+
+---
+
+## Review Fix Round 1：setter 密碼欄位全寬樣式
+
+### 問題
+
+- `src/ui.js` 的 `#secret-input` 使用 `type="password"`
+- `styles.css` 原本只讓 `input[type="text"]` 參與共用全寬欄位樣式
+- 造成 setter 密碼欄位可能退回瀏覽器預設寬度與內距，影響 archive-room 響應式版面
+
+### 這次變更檔案
+
+- `tests/static-structure.test.js`
+- `styles.css`
+
+### TDD 與驗證命令
+
+1. 先補回歸測試後執行：
+
+```bash
+node --test 'F:\Codex\Projects\case-four\tests\static-structure.test.js'
+```
+
+結果：
+
+- 19 個測試中 1 個失敗
+- 新增的 CSS 回歸斷言失敗，確認 `input[type="password"]` 尚未納入共用全寬規則
+
+2. 最小修正後再次執行：
+
+```bash
+node --test 'F:\Codex\Projects\case-four\tests\static-structure.test.js'
+```
+
+結果：
+
+- 19 / 19 通過
+
+3. 完整驗證：
+
+```bash
+npm test
+```
+
+結果：
+
+- 70 / 70 通過
+
+### 修正內容
+
+- 將 `input[type="password"]` 納入與文字欄位相同的共用寬度規則
+- 同步納入相同內距規則，避免視覺與互動尺寸不一致
+
+### 結果
+
+- setter 密碼欄位重新受共用全寬表單樣式保護
+- 已有 UI 功能與全量測試未受影響

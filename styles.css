@@ -358,6 +358,7 @@ legend,
 
 select,
 input[type="text"],
+input[type="password"],
 textarea {
   width: 100%;
   border: 1px solid var(--pencil-light);
@@ -367,7 +368,8 @@ textarea {
 }
 
 select,
-input[type="text"] {
+input[type="text"],
+input[type="password"] {
   padding: 9px 12px;
 }
 
