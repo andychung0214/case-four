@@ -301,10 +301,7 @@ function startApplication() {
     if (event.target.id !== 'guess-input') {
       return;
     }
-    if (/^\d$/.test(event.key)) {
-      event.preventDefault();
-      appendDigit(event.key);
-    } else if (event.key === 'Backspace') {
+    if (event.key === 'Backspace') {
       event.preventDefault();
       removeDigit();
     } else if (event.key === 'Enter') {

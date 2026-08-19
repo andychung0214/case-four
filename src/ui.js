@@ -199,6 +199,29 @@ function renderRecord(record, mode) {
   `;
 }
 
+function renderLatestResult(state) {
+  const guesses = Array.isArray(state.guesses) ? state.guesses : [];
+  const latest = guesses[guesses.length - 1];
+
+  if (!latest) {
+    return '';
+  }
+
+  return `
+    <section id="latest-result" class="latest-result" aria-label="最新猜測結果" aria-live="polite">
+      <div>
+        <p class="eyebrow">LATEST EVIDENCE</p>
+        <p class="latest-result__label">最新結果 · 第 ${numberOrZero(latest.turn)} 回合</p>
+        <p class="latest-result__guess">猜測 ${escapeHtml(latest.guess)}</p>
+      </div>
+      <div class="latest-result__score" aria-label="最新結果 ${escapeHtml(formatScore(latest))}">
+        <span class="score-stamp">${numberOrZero(latest.exact)}A</span>
+        <span class="score-stamp score-stamp--b">${numberOrZero(latest.misplaced)}B</span>
+      </div>
+    </section>
+  `;
+}
+
 function renderFinishCard(state, bestScore) {
   const guesses = Array.isArray(state.guesses) ? state.guesses : [];
   const mode = state.settings?.mode || 'solo';
@@ -312,6 +335,7 @@ function renderGame(model) {
           ${isPlaying || isFinished ? '<p class="eyebrow">CURRENT INVESTIGATOR</p>' : ''}
           ${(isPlaying || isFinished) ? `<h2 id="guess-title">${escapeHtml(currentPlayer)}</h2>` : ''}
           ${(isPlaying || isFinished) ? `<p class="turn-label">${escapeHtml(formatTurnLabel(state))}</p>` : ''}
+          ${(isPlaying || isFinished) ? renderLatestResult(state) : ''}
           ${activePanel}
           <p id="game-status" class="status-line" aria-live="polite">${escapeHtml(getStatusMessage(model))}</p>
         </section>

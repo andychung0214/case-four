@@ -96,6 +96,24 @@ test('guess input handler synchronizes the accessible digit-slot label', () => {
   assert.match(inputHandler, /syncInputDisplay\(\);/);
 });
 
+test('guess keydown leaves digit entry to the native input event', () => {
+  const main = readProjectFile('src/main.js');
+  const keydownHandler = main.match(
+    /root\.addEventListener\('keydown', \(event\) => \{([\s\S]*?)\n  \}\);/,
+  )?.[1];
+
+  assert.ok(keydownHandler, 'keydown handler 應存在');
+  assert.doesNotMatch(keydownHandler, /appendDigit\(event\.key\)/);
+  assert.match(keydownHandler, /event\.key === 'Backspace'/);
+});
+
+test('styles.css keeps the latest result visible on narrow screens', () => {
+  const css = readProjectFile('styles.css');
+
+  assert.match(css, /\.latest-result\s*\{[\s\S]*position:\s*sticky/);
+  assert.match(css, /\.latest-result__score/);
+});
+
 test('keypad actions return focus to the guess input', () => {
   const main = readProjectFile('src/main.js');
   const clickHandler = main.match(

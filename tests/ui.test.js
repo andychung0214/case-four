@@ -126,6 +126,42 @@ test('renderApp setter describes whether duplicate digits are allowed', () => {
   assert.doesNotMatch(duplicatesDisallowed, /允許重複數字。/);
 });
 
+test('renderApp shows the latest A/B result beside the active guess form', () => {
+  const root = { innerHTML: '' };
+
+  renderApp(root, {
+    view: 'game',
+    state: {
+      phase: 'playing',
+      settings: {
+        mode: 'solo',
+        length: 4,
+        allowDuplicates: false,
+        players: ['玩家 1'],
+      },
+      currentPlayerIndex: 0,
+      guesses: [{
+        turn: 1,
+        guess: '1234',
+        exact: 1,
+        misplaced: 2,
+        playerName: '玩家 1',
+        note: '',
+      }],
+      winner: null,
+      secret: '5678',
+    },
+    input: '',
+    note: '',
+  });
+
+  assert.match(root.innerHTML, /id="latest-result"/);
+  assert.match(root.innerHTML, /最新結果/);
+  assert.match(root.innerHTML, /1234/);
+  assert.match(root.innerHTML, /1A/);
+  assert.match(root.innerHTML, /2B/);
+});
+
 test('renderApp shows a handoff panel without exposing the secret value', () => {
   const root = { innerHTML: '' };
 
